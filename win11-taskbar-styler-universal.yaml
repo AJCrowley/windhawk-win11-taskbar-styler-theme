@@ -1,5 +1,10 @@
 theme: ''
 styleConstants:
+  - DockTopGap=0
+  - DockBottomGap=3
+  - TrayInFrame=(TrayInFrameWidth==``?0:taskbarDock!=`vertical`)
+  - DockOffset=(DockNativeAlignment==`Left`?0:max(min((DockContainerWidth-DockRepeaterWidth-6+TrayInFrameWidth)/2,DockContainerWidth-DockRepeaterWidth-6),0))
+  - TrayGap=max(DockNativeAlignment==`Left`?DockContainerWidth-DockRepeaterWidth-6:(DockContainerWidth-DockRepeaterWidth-6-TrayInFrameWidth)/2,0)
   - DockBackground=<AcrylicBrush TintColor="{ThemeResource SystemChromeAltHighColor}" TintOpacity="0.2" FallbackColor="{ThemeResource SystemChromeLowColor}" />
   - DockBorder=<SolidColorBrush Color="{ThemeResource SystemAccentColor}" Opacity="0.2" />
   - DockCorner=20
@@ -16,14 +21,16 @@ controlStyles:
   - target: Taskbar.TaskbarFrame
     styles:
       - Width={{taskbarDock==`vertical`?skip():`Auto`}}
-      - HorizontalAlignment={{taskbarDock==`vertical`?skip():DockNativeAlignment==`Left`?`Left`:`Center`}}
-      - Margin={{taskbarDock==`vertical`?skip():DockNativeAlignment==`Left`?0:250}},0,250,0
+      - HorizontalAlignment={{taskbarDock==`vertical`?skip():$TrayInFrame?`Left`:DockNativeAlignment==`Left`?`Left`:`Center`}}
+      - Margin={{taskbarDock==`vertical`?skip():$TrayInFrame?0:DockNativeAlignment==`Left`?0:250}},0,{{$TrayInFrame?0:250}},0
+      - MinWidth={{$TrayInFrame?(DockNativeAlignment==`Left`?0:$DockOffset+DockRepeaterWidth-TrayInFrameWidth+6):skip()}}
       - ActualWidth=>DockFrameWidth
-  - target: ':root > ScrollViewer > ScrollContentPresenter > Border > Grid'
+  - target: ':root > ScrollViewer > ScrollContentPresenter > Border'
     styles:
       - ActualWidth=>DockContainerWidth
-      - Taskbar.AugmentedEntryPointButton#AugmentedEntryPointButton
-      - Margin={{DockNativeAlignment==`Left`?-DockWidgetsWidth:skip()}},0,0,0
+  - target: Taskbar.AugmentedEntryPointButton#AugmentedEntryPointButton
+    styles:
+      - Margin={{DockNativeAlignment==`Left`?-DockWidgetsWidth:$TrayInFrame?6+$DockOffset:skip()}},{{$TrayInFrame?$DockTopGap:0}},{{DockNativeAlignment==`Left`?0:$TrayInFrame?-(6+$DockOffset):skip()}},{{$TrayInFrame?$DockBottomGap:0}}
       - RenderTransform:=<TranslateTransform X="{{DockNativeAlignment==`Left`?DockContainerWidth-DockFrameWidth:skip()}}" />
   - target: Taskbar.AugmentedEntryPointButton#AugmentedEntryPointButton > Taskbar.TaskListButtonPanel#ExperienceToggleButtonRootPanel
     styles:
@@ -31,7 +38,7 @@ controlStyles:
       - Margin={{DockNativeAlignment==`Left`?`0,4,0,4`:0}}
       - Padding={{DockNativeAlignment==`Left`?`6,0,2,0`:skip()}}
       - Background:={{DockNativeAlignment==`Left`?`$DockBackground`:skip()}}
-      - CornerRadius=$DockCorner
+      - CornerRadius={{DockNativeAlignment==`Left`?8:skip()}}
   - target: Taskbar.ExperienceToggleButton#LaunchListButton[AutomationProperties.AutomationId=StartButton] > Taskbar.TaskListButtonPanel#ExperienceToggleButtonRootPanel
     styles:
       - Width=>DockStartWidth
@@ -42,34 +49,44 @@ controlStyles:
       - ActualWidth=>DockStartInnerWidth
   - target: Taskbar.TaskbarFrame > Grid#RootGrid
     styles:
-      - Background:=$DockBackground
-      - BorderBrush:=$DockBorder
-      - BorderThickness=$DockBorderWidth
-      - CornerRadius=$DockCorner
-      - Margin=0,0,0,3
-      - Padding=16,0
+      - Padding={{$TrayInFrame?0:`6,0,6,0`}}
+      - Margin={{$TrayInFrame?0:`0,$DockTopGap,0,$DockBottomGap`}}
+      - Padding=-12,0
+  - target: Taskbar.TaskbarFrame > Grid#RootGrid > Microsoft.UI.Xaml.Controls.ItemsRepeater#TaskbarFrameRepeater
+    styles:
+      - Margin={{$TrayInFrame?0:skip()}},0,0,0
+      - HorizontalAlignment={{$TrayInFrame?`Left`:skip()}}
+      - ActualWidth=>DockRepeaterWidth
+  - target: Microsoft.UI.Xaml.Controls.ItemsRepeater#TaskbarFrameRepeater > Taskbar.ExperienceToggleButton, Microsoft.UI.Xaml.Controls.ItemsRepeater#TaskbarFrameRepeater > Taskbar.TaskListButton, Microsoft.UI.Xaml.Controls.ItemsRepeater#TaskbarFrameRepeater > Taskbar.OverflowToggleButton
+    styles:
+      - Margin={{$TrayInFrame?6+$DockOffset:skip()}},$DockTopGap,{{$TrayInFrame?-(6+$DockOffset):skip()}},$DockBottomGap
   - target: Taskbar.TaskbarFrame > Grid#RootGrid > Taskbar.TaskbarBackground > Grid
     styles:
-      - Margin=-6,0,-6,0
+      - Background:=$DockBackground
+      - Margin={{$TrayInFrame?$DockOffset:-6}},{{$TrayInFrame?$DockTopGap:0}},{{$TrayInFrame?max(TrayInFrameWidth-6-$DockOffset,0):-6}},{{$TrayInFrame?$DockBottomGap:0}}
       - CornerRadius=$DockCorner
-      - BorderBrush:=<SolidColorBrush Color="{ThemeResource SurfaceStrokeColorDefault}" />
+      - BorderBrush:=$DockBorder
+      - BorderThickness=$DockBorderWidth
   - target: Taskbar.TaskbarFrame > Grid#RootGrid > Taskbar.TaskbarBackground > Grid > Rectangle#BackgroundFill
     styles:
       - Visibility=Collapsed
   - target: Rectangle#BackgroundStroke
     styles:
       - Visibility=Collapsed
+  - target: Taskbar.TaskbarExtensionElement > ContentPresenter > SystemTray.SystemTrayFrame
+    styles:
+      - ActualWidth=>TrayInFrameWidth
+      - Margin={{taskbarDock==`vertical`?skip():6+$TrayGap}},0,{{taskbarDock==`vertical`?skip():-$TrayGap}},0
+  - target: Taskbar.TaskbarExtensionElement
+    styles:
+      - Margin={{$TrayInFrame?6+$DockOffset:skip()}},0,{{$TrayInFrame?-(6+$DockOffset):skip()}},0
   - target: StackPanel#SystemTrayFrameGrid, Grid#SystemTrayFrameGrid
     styles:
       - Background:=$DockBackground
-      - BorderBrush:=$DockBorder
-      - BorderThickness=$DockBorderWidth
-      - CornerRadius=$DockCorner
-      - Margin=8,0,8,3
-      - CornerRadius=$DockCorner
-      - BorderThickness=$DockBorderWidth
+      - Margin=-4,-8,-4,-8
+      - CornerRadius=10
+      - BorderThickness=12,12,12,12
       - BackgroundSizing=InnerBorderEdge
-      - Padding=8,0
   - target: SystemTray.ChevronIconView
     styles:
       - Padding=0
@@ -107,16 +124,19 @@ controlStyles:
       - BorderBrush:=$DockBorder
       - BorderThickness=$DockBorderWidth
       - CornerRadius=$DockCorner
-  - target: Taskbar.TaskbarFrame > Grid#RootGrid
-    styles:
-      - CornerRadius=$DockCorner
-  - target: Windows.UI.Xaml.Controls.StackPanel#SystemTrayFrameGrid
-    styles:
-      - CornerRadius=$DockCorner
   - target: SystemTray.ImageIconContent > Grid#ContainerGrid > Image
     styles:
       - Width=$DockSysIconSize
       - Height=$DockSysIconSize
+  - target: StackPanel#SystemTrayFrameGrid, Grid#SystemTrayFrameGrid
+    styles:
+      - BorderBrush:=$DockBorder
+      - BorderThickness=$DockBorderWidth
+      - Margin=-4,-8,4,-8
+      - CornerRadius=$DockCorner
+      - BackgroundSizing=InnerBorderEdge
+      - Background:=$DockBackground
+      - Margin=16,2
   - target: SystemTray.ChevronIconView > Grid#ContainerGrid > ContentPresenter#ContentPresenter > Grid#ContentGrid > SystemTray.TextIconContent > Grid#ContainerGrid > SystemTray.AdaptiveTextBlock#Base > TextBlock#InnerTextBlock
     styles:
       - Text=
@@ -124,6 +144,3 @@ themeResourceVariables:
   - ''
 clickThroughTaskbar: 1
 xamlDiagnosticsHandling: alert
-resourceVariables:
-  - variableKey: ''
-    value: ''
