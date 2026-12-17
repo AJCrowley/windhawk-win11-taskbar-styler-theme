@@ -6,4 +6,6 @@ To use, just open the Settings tab of the Windows 11 Taskbar Styler, press the b
 
 I hope that you enjoy!
 
+If you have appreciated this, or any of the free software that I have written and continue to write, please consider [buying me a coffee](https://buymeacoffee.com/ajcrowley)☕. It's never expected, and always appreciated.
+
 ![Theme Preview](preview.png)
